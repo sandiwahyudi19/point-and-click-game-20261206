@@ -1,12 +1,12 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Mira Lights the Lighthouse — entry for best-point-and-click-game-20261206-2000.
+//
+// What this program does: it hands the game in. The game itself is the static
+// files in game/ beside this file (a point-and-click adventure that runs in a
+// desktop browser with no network requests), plus the screenshots in
+// screenshots/. This script copies both into the output directory (the
+// grader's /output, or $MAKEFUN_OUTPUT_DIR for a local run) and writes
+// dossier.json there, the summary the judge reads, using the vendored
+// make.fun library (vendor/makefun-game.ts).
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -22,10 +22,15 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Output paths, named once so the copy and dossier steps below cannot drift apart.
+const gameOut = join(out, 'game');
+const shotsOut = join(out, 'screenshots');
+const dossierOut = join(out, 'dossier.json');
+
 mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+cpSync(join(here, 'game'), gameOut, { recursive: true });
+mkdirSync(shotsOut, { recursive: true });
+if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), shotsOut, { recursive: true });
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
@@ -40,9 +45,10 @@ const caps: DossierCaps = {
 };
 try {
   writeFileSync(
-    join(out, 'dossier.json'),
+    dossierOut,
     buildDossier(out, caps),
   );
+  console.log(`main.ts: wrote ${dossierOut} for Mira Lights the Lighthouse (game/ + screenshots/ copied to ${out})`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
